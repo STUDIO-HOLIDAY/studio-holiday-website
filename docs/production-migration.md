@@ -1,6 +1,8 @@
 # 本番公開 手順書（studioholiday.jp を新サイトに切り替える）
 
-更新日: 2026-11-26（手順2に、移動するファイルを1つずつ書いた）
+更新日: 2026-11-26（本番公開が完了）
+
+**2026-11-26 に切り替えが完了した。** `https://studioholiday.jp/` は新サイトを配信している。公開後の照合（配信中の全150ファイルが手元の一式と一致、`http` と `www` の転送、404ページ、検索除けなし、サブドメイン3つの表示）も済み。今後の更新は5章、旧サイトへ戻す場合は4章を見る。
 
 ## 方針
 
@@ -21,7 +23,8 @@ DNS を GitHub に向ける案は、メールの設定変更と39人ぶんの確
 | アップロードするファイル | `xserver-upload/studioholiday-site.zip`（2026-11-26 作成。全ページ検査済み）。microCMS の内容やデザインを変えたら、Claude に作り直しを頼む |
 | リハーサル | https://iwai-ddndn.github.io/studio-holiday-web-prototype/ （本番と同じURL構成。最新の修正を反映済み） |
 | 確認用サイト | https://iwai-ddndn.github.io/studio-holiday-web-proposal-b/index-b.html （最新の修正を反映済み。事業ページも見られる） |
-| 現行サイト | エックスサーバー（サーバー番号 sv72）上の WordPress |
+| 本番 | https://studioholiday.jp/ （2026-11-26 から新サイト。エックスサーバー sv72） |
+| 旧サイト（WordPress） | ファイルは `studioholiday.jp` → `wp_backup_20261125` に退避してある。データベースはそのまま残っている |
 | バックアップ | データベース5つを手元へダウンロード済み（2026-11-26）。サーバーの自動バックアップもある |
 | サブドメイン | `lab`（ホリデイラボ）、`minnadegohan`、`substack` の3つ。今回は触らない |
 
