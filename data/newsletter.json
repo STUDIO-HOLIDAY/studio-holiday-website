@@ -2,6 +2,10 @@
   "source": "https://substack.studioholiday.jp/feed",
   "posts": [
     {
+      "title": "FDEの視点で開発したデザイン会社の自社開発AIツール2選",
+      "url": "https://substack.studioholiday.jp/p/fdetool"
+    },
+    {
       "title": "サントリー「yappy」の開発担当者との特別対談（後編）と、スタホリのWebサイトがリニューアルしました！",
       "url": "https://substack.studioholiday.jp/p/yappyinterview2-newsite"
     },
@@ -36,10 +40,6 @@
     {
       "title": "住友電工の新キャラクター開発秘話と、「なんとかする」プロデュース論",
       "url": "https://substack.studioholiday.jp/p/character-sumeedy"
-    },
-    {
-      "title": "ポン・デ・ライオンの生みの親が語るキャラ開発メソッドと、シードル飲んで見えた景色。",
-      "url": "https://substack.studioholiday.jp/p/character"
     }
   ]
 }
