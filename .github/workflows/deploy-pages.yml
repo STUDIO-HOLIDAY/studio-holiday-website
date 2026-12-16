@@ -6,10 +6,21 @@
 # 公開先のURLと検索除けは、Settings → Secrets and variables → Actions → Variables で変えられる。
 #   SITE_BASE_URL … 公開先のURL。未設定なら https://studio-holiday.github.io/studio-holiday-website
 #   SITE_NOINDEX  … off にすると検索除けを外す。未設定なら検索除けを付ける
+#   SITE_GA_ID    … Google アナリティクスの測定ID（G-…）。入れると全ページに計測タグが付く（検索除けの時は付かない）
+#
+# studioholiday.jp を GitHub Pages から配信する日の手順は docs/github-pages-cutover.md にある。要点:
+#   1. メールの向け先を先に確かめる（DNS の Web の行を変えてもメールが止まらない状態にする）
+#   2. Variables に SITE_BASE_URL=https://studioholiday.jp と SITE_NOINDEX=off を入れる
+#   3. Settings → Pages → Custom domain に studioholiday.jp を入れる
+#      （Actions で公開する場合、CNAME ファイルは使われない。独自ドメインはこの画面の設定だけで決まる）
+#   4. DNS の Web の行（ルートの A/AAAA と www）だけを GitHub Pages に向ける
+#   5. 証明書が出たら Enforce HTTPS を ON にし、scripts/check_live.py で配信中のサイトを検査する
 #
 # 毎回 microCMS と Substack の最新でページを作り直してから公開するので、
 # works-sync / newsletter-sync のコミットを待たずに最新の内容が出る。
 # 手動実行: Actionsタブ → Deploy site to GitHub Pages → Run workflow
+# microCMS の Webhook（カスタム通知）から repository_dispatch（種類 microcms-update）を送ると、
+# 公開した内容がすぐ反映される。Webhook を入れるかどうかは未定（GitHub の認証情報を microCMS に預けることになる）。
 name: Deploy site to GitHub Pages
 
 on:
@@ -18,6 +29,8 @@ on:
   schedule:
     - cron: "45 21 * * *" # 毎日 JST 6:45（works-sync の15分後）
   workflow_dispatch:
+  repository_dispatch:
+    types: [microcms-update]
 
 permissions:
   contents: read
@@ -46,9 +59,10 @@ jobs:
         env:
           SITE_BASE_URL: ${{ vars.SITE_BASE_URL || 'https://studio-holiday.github.io/studio-holiday-website' }}
           SITE_NOINDEX: ${{ vars.SITE_NOINDEX || 'on' }}
+          SITE_GA_ID: ${{ vars.SITE_GA_ID }}
         run: |
           if [ "$SITE_NOINDEX" = "off" ]; then
-            python3 scripts/build_site.py --base-url "$SITE_BASE_URL"
+            python3 scripts/build_site.py --base-url "$SITE_BASE_URL" --ga-id "$SITE_GA_ID"
           else
             python3 scripts/build_site.py --base-url "$SITE_BASE_URL" --noindex
           fi

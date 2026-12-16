@@ -10,6 +10,7 @@
 このスクリプトはページを書き換えずに読み込み、次の調整をかけて _site/ に書き出す。
   - ページ内のリンクの書き方をそろえる（例: works/ の中の ../works/ → ./、../index.html → ../）
   - --noindex を付けた時は検索除け（noindex）を入れる
+  - --ga-id を付けた時は Google アナリティクス（GA4）のタグを全ページに入れる（検索除けの時は入れない）
   - OGPのURLを --base-url に替え、全ページに canonical を入れる
   - TOPに description・OGP・ファビコンを入れる
   - robots.txt / sitemap.xml / 404.html を作る
@@ -66,6 +67,20 @@ def icon_links(root):
     return [f'  <link rel="icon" href="{root}favicon.ico" sizes="48x48" />',
             f'  <link rel="icon" href="{root}{FAVICON_PNG}" type="image/png" sizes="256x256" />',
             f'  <link rel="apple-touch-icon" href="{root}{TOUCH_ICON}" />']
+
+GA_ID_RE = re.compile(r'^G-[A-Z0-9]{4,20}$')
+
+
+def ga_tag(ga_id):
+    """Google アナリティクス（GA4）の計測タグ。ga_id は「G-」で始まる測定ID"""
+    return (f'  <script async src="https://www.googletagmanager.com/gtag/js?id={ga_id}"></script>\n'
+            '  <script>\n'
+            '    window.dataLayer = window.dataLayer || [];\n'
+            '    function gtag(){dataLayer.push(arguments);}\n'
+            "    gtag('js', new Date());\n"
+            f"    gtag('config', '{ga_id}');\n"
+            '  </script>')
+
 
 SKIP_SCHEMES = re.compile(r'^(?:[a-z][a-z0-9+.-]*:|//|#)', re.I)
 TAG_RE = re.compile(r'<(a|link|img|script|source|iframe|video|audio)\b[^>]*>', re.I)
@@ -163,7 +178,7 @@ def esc(s):
     return s.replace('&', '&amp;').replace('"', '&quot;').replace('<', '&lt;').replace('>', '&gt;')
 
 
-def build_page(out_rel, base, noindex):
+def build_page(out_rel, base, noindex, ga_id=''):
     html = (ROOT / out_rel).read_text(encoding='utf-8')
     html = rewrite_urls(html, make_rewriter(out_rel))
     html = unlink_hidden(html, out_rel)
@@ -189,6 +204,8 @@ def build_page(out_rel, base, noindex):
                   f'  <meta property="og:image" content="{base}/{TOP_OG_IMAGE}" />',
                   '  <meta property="og:image:width" content="1200" />',
                   '  <meta property="og:image:height" content="630" />']
+    if ga_id:
+        extra.append(ga_tag(ga_id))
     if 'og:site_name' not in html:
         extra.append('  <meta property="og:site_name" content="STUDIO HOLIDAY" />')
     if 'twitter:card' not in html:
@@ -302,8 +319,14 @@ def main():
     ap.add_argument('--base-url', default=DEFAULT_BASE, help=f'公開先のURL（既定: {DEFAULT_BASE}）')
     ap.add_argument('--apache', action='store_true', help='Apache（エックスサーバー）用の .htaccess も書き出す')
     ap.add_argument('--noindex', action='store_true', help='検索除けを付ける（GitHub Pages などの確認用）')
+    ap.add_argument('--ga-id', default='', help='Google アナリティクス（GA4）の測定ID（G-XXXXXXXXXX）。検索除けの時は使わない')
     args = ap.parse_args()
     base = args.base_url.rstrip('/')
+    ga_id = args.ga_id.strip()
+    if ga_id and not GA_ID_RE.match(ga_id):
+        raise SystemExit(f'--ga-id の形が違います（G- で始まる測定ID）: {ga_id}')
+    if args.noindex:
+        ga_id = ''
 
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -311,7 +334,7 @@ def main():
     copy_assets()
     pages = source_pages()
     for out_rel in pages:
-        build_page(out_rel, base, args.noindex)
+        build_page(out_rel, base, args.noindex, ga_id)
     write_extras(pages, base, args.noindex)
     if args.apache:
         write_htaccess(base)
@@ -320,6 +343,8 @@ def main():
     if problems:
         raise SystemExit('\n'.join(problems[:30]) + f'\n問題が {len(problems)} 件あります')
     mode = '検索除けあり（確認用）' if args.noindex else '検索除けなし（本番用）'
+    if ga_id:
+        mode += f' / GA {ga_id}'
     print(f'_site/ に {len(pages)} ページを書き出しました: {base} / {mode}')
 
 
