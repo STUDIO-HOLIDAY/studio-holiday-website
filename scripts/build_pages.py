@@ -3,15 +3,17 @@
 
     python3 scripts/build_pages.py
 
-1. ルート直下の手書きページ（ROOT_PAGES）の <header class="site-header">〜</header> と
-   <footer class="fig-footer">〜</footer> を scripts/site_chrome.py の定義で差し替える
+1. ルート直下の手書きページ（HAND_PAGES）の <header class="site-header">〜</header> と
+   <footer class="pb-footer">〜</footer> を scripts/site_chrome.py の定義で差し替える。
+   TOP（index.html）はヘッダーと、フッターの WORKs 欄（<div class="fnav-sub" data-footer-works>）を差し替える
 2. microCMS の members（未作成・取得失敗時は data/members.json）から
-     - TOP（index.html）の MEMBERS 帯の一覧（<ul class="members-list">〜</ul>）
+     - TOP（index.html）の MEMBERS 帯の一覧（<ul class="pb-members-list">〜</ul>）
      - メンバー一覧 members/index.html
      - メンバー詳細 members/<slug>/index.html（WORK詳細と同じ構成）
    を生成する
 
 フッターの WORKs 欄は scripts/build_works.py と同じ取得規則（microCMS → フォールバック）で確定する。
+TOPの MEMBERS 帯とフッターの WORKs 欄は、ブラウザでは site.js が microCMS の最新で描き直す（ここで作るのはJSが動く前の初期表示）。
 依存: python3 標準ライブラリのみ。
 """
 import html
@@ -23,16 +25,16 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from site_chrome import esc, header_html, footer_html  # noqa: E402
+from site_chrome import esc, header_html, footer_html, footer_work_links  # noqa: E402
 import build_works  # noqa: E402  事例データの取得・ページ部品を共用
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MEMBERS_JSON = ROOT / 'data' / 'members.json'
 MEMBERS_DIR = ROOT / 'members'
-# どれもページ内に CONTACT セクション（#contact）を持つ
-ROOT_PAGES = ['index.html', 'design-process.html', 'food-design.html', 'community-space.html', 'work.html']
+# ルート直下の手書きページ（TOP以外）。ヘッダー・フッターをここで差し替える
+HAND_PAGES = ['design-process.html', 'food-design.html', 'community-space.html', 'work.html']
 BASE_URL = build_works.BASE_URL
-ASSET_VER = build_works.ASSET_VER
+BODY_EFFECTS = build_works.BODY_EFFECTS
 
 # ==========================================================
 # ▼ データ
@@ -183,19 +185,21 @@ def page_path(src, root):
     return root + src[2:] if src.startswith('./') else src
 
 
-def member_item_html(m, root, href):
-    """丸い写真 + 傾いたライムの名前ラベル（TOPのMEMBERS帯・一覧・詳細の他メンバーで共用）"""
-    cls = 'member-photo is-illust' if m.get('sample') or m.get('bg') else 'member-photo'
+def member_item_html(m, root, href, p=''):
+    """丸い写真 + 傾いたライムの名前ラベル（TOPのMEMBERS帯・一覧・詳細の他メンバーで共用）。
+    p はクラス名の頭（TOPのMEMBERS帯は 'pb-'。design/pb.css の横スクロールの見た目になる）"""
+    cls = f'{p}member-photo is-illust' if m.get('sample') or m.get('bg') else f'{p}member-photo'
     style = f' style="--bg:{m["bg"]}"' if m.get('bg') else ''
+    label = m.get('label', 'm')
     return (
-        f'<li class="member"{" data-local" if m.get("local") else ""}><a class="member-link" href="{href}">'
+        f'<li class="{p}member"{" data-local" if m.get("local") else ""}><a class="{p}member-link" href="{href}">'
         f'<span class="{cls}"{style}><img src="{esc(page_path(m["image"], root))}" alt="" loading="lazy" /></span>'
-        f'<span class="member-name member-name--{m.get("label", "m")}" style="--tilt:{m.get("tilt", 0)}deg">{esc(m["name"])}</span>'
+        f'<span class="{p}member-name {p}member-name--{label}" style="--tilt:{m.get("tilt", 0)}deg">{esc(m["name"])}</span>'
         '</a></li>'
     )
 
 
-def members_list_html(members, root, href_of, indent):
+def members_list_html(members, root, href_of, indent, p=''):
     pad = ' ' * indent
     sample_note = f'{pad}<!-- ▼ sample:true はレイアウト確認用のサンプル（仮）。data/members.json で実メンバーに差し替える -->\n'
     rows, noted = [], False
@@ -203,7 +207,7 @@ def members_list_html(members, root, href_of, indent):
         if m.get('sample') and not noted:
             rows.append(sample_note.rstrip('\n'))
             noted = True
-        rows.append(pad + member_item_html(m, root, href_of(m)))
+        rows.append(pad + member_item_html(m, root, href_of(m), p))
     return '\n'.join(rows)
 
 
@@ -234,11 +238,12 @@ def render_member_page(m, members, works):
     sample = ('<p class="work-draft-note">※ レイアウト確認用のサンプルメンバーです。'
               'data/members.json で実メンバーに差し替えてください。（仮）</p>') if m.get('sample') else ''
     return f'''{head_html(title, desc, f"{BASE_URL}/members/{m['slug']}/", "", root)}
-<body class="sub-page member-page">
+<body class="sub-page member-page pb pb-sub">
+{BODY_EFFECTS}
   <!-- scripts/build_pages.py が microCMS（members）／data/members.json から生成。手で編集しないこと。 -->
 {header_html(root)}
 
-  <main>
+  <main><div class="pb-sheet pb-sheet--flat">
     <article class="wd">
       <div class="wd-hero">
         <div class="wd-visual md-visual" style="--tilt:{m.get('tilt', 0)}deg">
@@ -263,7 +268,7 @@ def render_member_page(m, members, works):
       </ul>
       <a class="btn-lime works-all" href="../"><span>メンバー一覧へ</span>{build_works.ARROW_SVG}</a>
     </section>
-  </main>
+  </div></main>
 
 {footer_html(root, works)}
 
@@ -280,20 +285,25 @@ def render_members_index(members, works):
     desc = 'STUDIO HOLIDAYのメンバー紹介です。'
     items = members_list_html(members, root, lambda m: f'./{m["slug"]}/', 8)
     return f'''{head_html(title, desc, f"{BASE_URL}/members/", "", root)}
-<body class="sub-page members-page">
+<body class="sub-page members-page pb pb-sub">
+{BODY_EFFECTS}
   <!-- scripts/build_pages.py が microCMS（members）／data/members.json から生成。手で編集しないこと。 -->
 {header_html(root)}
 
   <main>
+    <div class="pb-hero-stage pb-hero-stage--sub">
     <section class="page-hero">
       <h1 class="sticker-head" style="--w:458px;--tilt:-7.39deg"><img src="{root}assets/headings/members.png" alt="MEMBERS" width="458" height="265" /></h1>
     </section>
+    </div>
+    <div class="pb-sheet">
 
     <section class="members-board">
       <ul class="members-grid">
 {items}
       </ul>
     </section>
+    </div>
   </main>
 
 {footer_html(root, works)}
@@ -308,30 +318,41 @@ def render_members_index(members, works):
 # ==========================================================
 
 HEADER_RE = re.compile(r'  <header class="site-header">.*?</header>', re.S)
-FOOTER_RE = re.compile(r'  <footer class="fig-footer">.*?</footer>', re.S)
-TOP_MEMBERS_RE = re.compile(r'(<ul class="members-list">\n).*?(\n\s*</ul>)', re.S)
+FOOTER_RE = re.compile(r'  <footer class="pb-footer">.*?</footer>', re.S)
+TOP_MEMBERS_RE = re.compile(r'(<ul class="pb-members-list">\n).*?(\n\s*</ul>)', re.S)
+TOP_FOOTER_WORKS_RE = re.compile(r'(<div class="fnav-sub" data-footer-works>[^\n]*\n).*?(\n\s*</div>)', re.S)
 
 
-def replace_once(pattern, repl, text, name, label):
-    new, n = pattern.subn(lambda _m: repl, text, count=1)
+def replace_once(pattern, repl, text, name, label, fn=None):
+    new, n = pattern.subn(fn or (lambda _m: repl), text, count=1)
     if n != 1:
         raise SystemExit(f'{name}: {label} が見つかりません')
     return new
 
 
-def update_root_pages(members, works):
-    for name in ROOT_PAGES:
+def update_top(members, works):
+    """TOP（index.html）: ヘッダー、MEMBERS 帯の一覧、フッターの WORKs 欄"""
+    path = ROOT / 'index.html'
+    html = path.read_text(encoding='utf-8')
+    html = replace_once(HEADER_RE, header_html('./', home=True), html, 'index.html', 'ヘッダー')
+    items = members_list_html(members, './', lambda m: f'./members/{m["slug"]}/', 14, p='pb-')
+    html = replace_once(TOP_MEMBERS_RE, None, html, 'index.html', 'MEMBERS の一覧',
+                        lambda mm: mm.group(1) + items + mm.group(2))
+    links = footer_work_links('./', works)
+    html = replace_once(TOP_FOOTER_WORKS_RE, None, html, 'index.html', 'フッターの WORKs 欄',
+                        lambda mm: mm.group(1) + links + mm.group(2))
+    build_works.check_html('index.html', html)
+    path.write_text(html, encoding='utf-8')
+    print('index.html\tヘッダー・MEMBERS・フッターのWORKs欄を更新')
+
+
+def update_hand_pages(works):
+    for name in HAND_PAGES:
         path = ROOT / name
         html = path.read_text(encoding='utf-8')
-        home = name == 'index.html'
-        html = replace_once(HEADER_RE, header_html('./', home, local_contact=True), html, name, 'ヘッダー')
+        html = replace_once(HEADER_RE, header_html('./'), html, name, 'ヘッダー')
         # 手書きページのWORKs欄は site.js が microCMS の最新で差し替える
-        html = replace_once(FOOTER_RE, footer_html('./', works, home, dynamic_works=True, local_contact=True), html, name, 'フッター')
-        if home:
-            items = members_list_html(members, './', lambda m: f'./members/{m["slug"]}/', 10)
-            html, n = TOP_MEMBERS_RE.subn(lambda mm: mm.group(1) + items + mm.group(2), html, count=1)
-            if n != 1:
-                raise SystemExit('index.html: MEMBERS の一覧が見つかりません')
+        html = replace_once(FOOTER_RE, footer_html('./', works, dynamic_works=True), html, name, 'フッター')
         build_works.check_html(name, html)
         path.write_text(html, encoding='utf-8')
         print(f'{name}\tヘッダー・フッター更新')
@@ -361,7 +382,8 @@ def main():
     (MEMBERS_DIR / 'index.html').write_text(html, encoding='utf-8')
     print('members/index.html\tMEMBERS一覧')
 
-    update_root_pages(members, works)
+    update_top(members, works)
+    update_hand_pages(works)
 
 
 if __name__ == '__main__':

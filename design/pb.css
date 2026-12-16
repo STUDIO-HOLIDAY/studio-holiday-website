@@ -1,7 +1,7 @@
-/* ===== STUDIO HOLIDAY — デザイン案B（モーション強化版） =====
+/* ===== STUDIO HOLIDAY — TOPページ（と全ページ共通の部品） =====
  * styles.css の上に重ねて読む。FV（壁）・ドロワー・事例カードの部品は styles.css のものを使い、
  * FV以下のセクションは pb- で始まるクラスで組み直している。
- * カラー・画像は本番と同じ（ink #1a1a1a / lime #bbff38 / 白 / ハーフトーン）。
+ * カラー: ink #1a1a1a / lime #bbff38 / 白 / ハーフトーン。
  * html.pb-js … JSが動く環境。html.pb-motion … GSAPが読めてモーションが有効な時だけ付く。
  */
 
@@ -20,7 +20,7 @@ html.pb-js { scroll-behavior: auto; } /* Lenis が滑らかにする */
 .pb main { background: transparent; }
 .pb img { -webkit-user-drag: none; }
 
-/* site.js の登場アニメ（タイプライター等）は案Bでは使わず、GSAP側で動かす */
+/* site.js の登場アニメ（タイプライター等）は使わず、GSAP側で動かす */
 .pb .rv-card, .pb .rv-sticker > * { opacity: 1; animation: none !important; }
 .pb .tw-ch { opacity: 1; }
 .pb .tw-cur::after { display: none; }

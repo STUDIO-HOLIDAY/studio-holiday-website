@@ -136,7 +136,7 @@ window.getFvLinks = async () => {
     }));
 };
 
-/* 案BのTOP COMPANY「主な取引先」（microCMS clients: name / order）。
+/* TOPの COMPANY「主な取引先」（microCMS clients: name / order）。
  * 取得できた場合だけ .pb-clients-list を作り直す。order の昇順（未入力は後ろ・取得順を維持）。
  * API未作成・取得失敗・0件なら、HTMLの静的リストのまま。
  * 作り直したら true で解決する（pb.js がこれを待ってマーキーを組み直す） */
@@ -467,7 +467,7 @@ async function initWorkDetail() {
 }
 
 /* ==========================================================
-   ▼ 事例詳細の恒久ページ（b/works/<id>/、生成済みの静的HTML）のタグ再描画
+   ▼ 事例詳細の恒久ページ（works/<id>/、生成済みの静的HTML）のタグ再描画
    生成時のタグは [client, kind] をそのまま入れているため、kind の改行・全角スペース区切りが
    1つのピルに潰れている。CMSの事例データから workTags() で組み直す。
    ========================================================== */
@@ -747,11 +747,11 @@ function validCmsMembers(members) {
   );
 }
 
-/* 案BのTOPのMEMBERS（静的に生成済み・サンプル入り）を、microCMS members の中身で描き直す */
+/* TOPのMEMBERS（scripts/build_pages.py が静的に生成済み）を、microCMS members の中身で描き直す */
 function renderCmsMembers(members) {
   const list = document.querySelector('.pb-members-list');
   if (!list) return;
-  const root = './'; // 案BのTOP（index-b.html）はサイトのルートにある
+  const root = './'; // TOP（index.html）はサイトのルートにある
   list.innerHTML = '';
   const valid = validCmsMembers(members);
   if (!valid.length) {
@@ -766,7 +766,7 @@ function renderCmsMembers(members) {
     const li = document.createElement('li');
     li.className = 'pb-member';
     li.innerHTML =
-      `<a class="pb-member-link" href="${root}b/members/${encodeURIComponent(m.slug)}/">` +
+      `<a class="pb-member-link" href="${root}members/${encodeURIComponent(m.slug)}/">` +
       `<span class="pb-member-photo"><img src="${esc(m.photo.url)}?w=800" alt="" loading="lazy" /></span>` +
       `<span class="pb-member-name pb-member-name--${pos}" style="--tilt:${tilt}deg">${esc(m.name)}</span></a>`;
     list.appendChild(li);
@@ -792,7 +792,7 @@ async function initCmsOnly() {
   document.body.appendChild(badge);
 }
 
-/* 通常ページの案B TOP MEMBERS: microCMS members を取得できたら .pb-members-list を描き直す
+/* 通常ページのTOP MEMBERS: microCMS members を取得できたら .pb-members-list を描き直す
  * （order の昇順・未入力は後ろ・同順位は取得順）。API未作成・取得失敗・有効なメンバー0件なら、HTMLの静的リストのまま。
  * 描き直したら true で解決する（pb.js がこれを待って横スクロールを組み直す。clientsReady と同じ方式） */
 async function initMembers() {

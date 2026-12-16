@@ -3,13 +3,14 @@
 ここがヘッダー・フッターの唯一の定義。
   - scripts/build_works.py   … works/ 配下の生成ページに埋め込む
   - scripts/build_pages.py   … members/ 配下の生成ページに埋め込み、
-                               ルート直下の手書きページ（index.html など）の
-                               <header class="site-header">〜</header> / <footer class="fig-footer">〜</footer> を差し替える
+                               ルート直下の手書きページ（design-process.html など）の
+                               <header class="site-header">〜</header> / <footer class="pb-footer">〜</footer> を差し替える。
+                               TOP（index.html）はヘッダーと、フッターの事例欄だけを差し替える
+                               （TOPのフッターは大きなロゴの画像入りで、ほかのページと少し違うため）
 項目を変えたらこのファイルを直して両スクリプトを実行すること。
 
 root … そのページからサイトルートまでの相対パス（'./' '../' '../../'）
 home … TOPページ自身か（TOP内のセクションへは #about のようにページ内リンクにする）
-local_contact … 互換のために残している引数（お問い合わせボタンは常に FORM_URL のフォームを開く）
 """
 
 
@@ -40,10 +41,15 @@ EXTERNAL_LINKS = [('K,D,C,,,', 'https://kdc-foodlab.com/'),
 def _top(root, home, anchor=''):
     if home:
         return f'#{anchor}' if anchor else '#'
-    return f'{root}index.html' + (f'#{anchor}' if anchor else '')
+    return root + (f'#{anchor}' if anchor else '')
 
 
-def header_html(root, home=False, local_contact=False):
+def _roll(label):
+    """ホバーで文字が縦に回るナビ（design/pb.css の .pb-roll）"""
+    return f'<span class="pb-roll"><span>{label}</span></span>'
+
+
+def header_html(root, home=False):
     """ヘッダー: 白い角丸ピル（ロゴ + ナビ）と右端のライムのお問い合わせ（Figma Frame 46）。
     ナビは一覧ページがあるものは一覧へ、それ以外はTOPの各セクションへ"""
     nav = [
@@ -54,7 +60,7 @@ def header_html(root, home=False, local_contact=False):
         ('MEMBERS', f'{root}members/'),
         ('COMPANY', _top(root, home, 'company')),
     ]
-    links = '\n'.join(f'        <a href="{href}">{label}</a>' for label, href in nav)
+    links = '\n'.join(f'        <a href="{href}">{_roll(label)}</a>' for label, href in nav)
     return f'''  <header class="site-header">
     <div class="header-pill">
       <a class="brand" href="{_top(root, home)}">
@@ -69,32 +75,36 @@ def header_html(root, home=False, local_contact=False):
         <a class="nav-contact" {FORM_ATTRS}>お問い合わせ</a><!-- スマホのメニュー内のみ表示 -->
       </nav>
     </div>
-    <a class="header-contact" {FORM_ATTRS}>お問い合わせ</a>
+    <a class="header-contact" {FORM_ATTRS}>{_roll('お問い合わせ')}</a>
   </header>'''
 
 
-def footer_html(root, works, home=False, dynamic_works=False, local_contact=False):
-    """フッター: 会社情報 + サイトマップ（TOP / BUSINESS / WORKs / MEMBERS / 外部サイト）。
+def footer_work_links(root, works):
+    """フッターのWORKs欄: 先頭5件の事例ページへのリンク（1件1行）"""
+    return '\n'.join(f'            <a href="{root}works/{esc(w["slug"])}/">{esc(w["title"])}</a>'
+                     for w in works[:5])
+
+
+def footer_html(root, works, home=False, dynamic_works=False):
+    """フッター: 会社情報 + サイトマップ（TOP / BUSINESS / WORKs / MEMBERS / 外部サイト）+ 大きなロゴ。
     works は先頭5件をビルド時に確定する。dynamic_works=True のページは site.js が
     microCMS の最新で差し替える（data-footer-works）"""
     top_links = '\n'.join(f'            <a href="{_top(root, home, a)}">{label}</a>' for label, a in TOP_SECTIONS)
     biz_links = '\n'.join(f'            <a href="{root}{href}">{label}</a>' for label, href in BUSINESS_PAGES)
-    work_links = '\n'.join(f'            <a href="{root}works/{esc(w["slug"])}/">{esc(w["title"])}</a>'
-                           for w in works[:5])
     ext_links = '\n'.join(f'          <a class="fnav-ext" href="{href}" target="_blank" rel="noopener">{label}{EXT_SVG}</a>'
                           for label, href in EXTERNAL_LINKS)
     works_attr = ' data-footer-works' if dynamic_works else ''
-    return f'''  <footer class="fig-footer">
-    <div class="fig-footer-main">
-      <div class="fig-footer-left">
-        <img class="fig-footer-logo" src="{root}assets/footer-logo.png" alt="STUDIO HOLIDAY" />
-        <div class="fig-footer-addr">
+    return f'''  <footer class="pb-footer">
+    <div class="pb-footer-main">
+      <div class="pb-footer-left">
+        <img class="pb-footer-logo" src="{root}assets/footer-logo.png" alt="STUDIO HOLIDAY" />
+        <div class="pb-footer-addr">
           <p>株式会社スタジオホリデイ</p>
           <p>〒169-0073 東京都新宿区百人町1丁目10−15　JR新大久保駅ビル4F K,D,C,,,</p>
-          <a class="fig-footer-contact" {FORM_ATTRS}>CONTACT</a>
+          <a class="pb-footer-contact" data-magnet {FORM_ATTRS}>CONTACT</a>
         </div>
       </div>
-      <nav class="fig-footer-nav">
+      <nav class="pb-footer-nav">
         <div class="fnav-col">
           <a class="fnav-head" href="{_top(root, home)}">TOP</a>
           <div class="fnav-sub">
@@ -110,7 +120,7 @@ def footer_html(root, works, home=False, dynamic_works=False, local_contact=Fals
         <div class="fnav-col">
           <a class="fnav-head" href="{root}works/">WORKs</a>
           <div class="fnav-sub"{works_attr}><!-- 先頭5件の事例ページ -->
-{work_links}
+{footer_work_links(root, works)}
           </div>
         </div>
         <div class="fnav-col">
@@ -121,7 +131,9 @@ def footer_html(root, works, home=False, dynamic_works=False, local_contact=Fals
         </div>
       </nav>
     </div>
-    <div class="fig-footer-bottom">
+    <div class="pb-footer-mark" aria-hidden="true"></div>
+    <div class="pb-footer-bottom">
       <p>© STUDIO HOLIDAY ALL RIGHTS RESERVED</p>
+      <a class="pb-totop" href="#" data-magnet aria-label="ページの先頭へ">↑</a>
     </div>
   </footer>'''

@@ -1,30 +1,21 @@
 #!/usr/bin/env python3
-"""本番公開用のファイル一式を _site/ に作る（案Bを正式版のURLで並べ直す）。
+"""本番公開用のファイル一式を _site/ に作る。
 
     python3 scripts/build_site.py                      # 本番（https://studioholiday.jp）
     python3 scripts/build_site.py --apache             # 同上＋エックスサーバーに置くための .htaccess
-    python3 scripts/build_site.py --base-url https://iwai-ddndn.github.io/studio-holiday-web-prototype --noindex
-                                                       # 切り替え前のリハーサル（検索除けを付けたまま）
+    python3 scripts/build_site.py --base-url https://studio-holiday.github.io/studio-holiday-website --noindex
+                                                       # GitHub Pages の確認用（検索除けを付ける）
 
-リポジトリの中では、案BのTOPは index-b.html、下層は b/ にある（確認用サイトと同じ構成）。
-このスクリプトは、それを書き換えずに読み込み、公開用の名前で _site/ に書き出す。
-
-    index-b.html         → index.html
-    b/works/<slug>/      → works/<slug>/
-    b/members/<slug>/    → members/<slug>/
-    b/design-process.html などの下層ページ → ルート直下
-
-あわせて、本番に必要な次の調整をかける。
-  - ページ内のリンク・画像・CSS・JSのパスを、新しい置き場所に合わせて付け替える
-  - 検索除け（noindex）を外す（--noindex を付けた時は残す）
-  - タイトルの「（デザイン案B）」を外す
+リポジトリのルートは、公開時と同じ並び（index.html、works/、members/ など）になっている。
+このスクリプトはページを書き換えずに読み込み、次の調整をかけて _site/ に書き出す。
+  - ページ内のリンクの書き方をそろえる（例: works/ の中の ../works/ → ./、../index.html → ../）
+  - --noindex を付けた時は検索除け（noindex）を入れる
   - OGPのURLを --base-url に替え、全ページに canonical を入れる
   - TOPに description・OGP・ファビコンを入れる
   - robots.txt / sitemap.xml / 404.html を作る
   - まだ公開しないページ（HIDDEN_PAGES）を外し、そこへのリンクも外す
 
-案A（index.html ほかルート直下のページ、works/、members/）は _site/ に入れないので公開されない。
-先に build_works.py → build_pages.py → build_proposal_b.py を実行しておくこと。
+先に build_works.py → build_pages.py を実行しておくこと（microCMS の最新でページを作り直す）。
 
 依存: python3 標準ライブラリのみ。
 """
@@ -34,21 +25,24 @@ import pathlib
 import posixpath
 import re
 import shutil
+import sys
 from urllib.parse import urlparse
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from build_works import BASE_URL as SOURCE_BASE  # noqa: E402  ページの中に書いてある絶対URLの基点（本番）
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / '_site'
-B = ROOT / 'b'
-
-OLD_BASE = 'https://iwai-ddndn.github.io/studio-holiday-web-prototype'
 DEFAULT_BASE = 'https://studioholiday.jp'
 
-# そのまま写すもの（案Aと案Bで共用しているCSS/JS・素材・データ）
+# そのまま写すもの（CSS/JS・素材・データ）
 COPY_FILES = ['styles.css', 'site.js', 'main.js', 'cms-config.js', '.nojekyll']
-COPY_DIRS = ['assets', 'data', 'proposal-b']
+COPY_DIRS = ['assets', 'data', 'design']
+# ページを探すところ（ルート直下の *.html と、この2つのフォルダの中）
+PAGE_DIRS = ['works', 'members']
 
-# まだ公開しないページ（公開時のパス）。_site/ に書き出さず、フッターなどからのリンクも外す。
-# リポジトリと確認用サイト（index-b.html / b/）には残るので、そちらで直して確認できる。
+# まだ公開しないページ。_site/ に書き出さず、フッターなどからのリンクも外す。
+# リポジトリには残るので、手元（.claude/launch.json のプレビュー）で直して確認できる。
 # 公開する時は、ここから消して作り直すだけでよい（リンクも元に戻る）。
 HIDDEN_PAGES = [
     'design-process.html',    # 事業ページ: DESIGN CONSULTING
@@ -75,21 +69,21 @@ def icon_links(root):
 
 SKIP_SCHEMES = re.compile(r'^(?:[a-z][a-z0-9+.-]*:|//|#)', re.I)
 TAG_RE = re.compile(r'<(a|link|img|script|source|iframe|video|audio)\b[^>]*>', re.I)
-ATTR_RE = re.compile(r'\b(href|src|poster|data-broot)="([^"]*)"')
+ATTR_RE = re.compile(r'\b(href|src|poster)="([^"]*)"')
 STYLE_URL_RE = re.compile(r'url\((["\']?)([^)"\']+)\1\)')
-NOINDEX_RE = re.compile(r'[ \t]*<meta name="robots" content="noindex" />(?:<!--.*?-->)?\n')
+VIEWPORT = '  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n'
 
 
 def source_pages():
-    """(リポジトリ内のパス, 公開時のパス) の一覧"""
-    pages = [('index-b.html', 'index.html')]
-    for p in sorted(B.rglob('*.html')):
-        rel = p.relative_to(B).as_posix()
-        if rel == 'index.html':   # b/ 直下に来た人をTOPへ送るだけのページ。公開時は b/ が無いので不要
-            continue
-        if rel in HIDDEN_PAGES:
-            continue
-        pages.append((f'b/{rel}', rel))
+    """公開するページ（ルートからのパス）の一覧。TOPが先頭"""
+    found = list(ROOT.glob('*.html'))
+    for d in PAGE_DIRS:
+        found += (ROOT / d).rglob('*.html')
+    pages = ['index.html']
+    for p in sorted(found):
+        rel = p.relative_to(ROOT).as_posix()
+        if rel != 'index.html' and rel not in HIDDEN_PAGES:
+            pages.append(rel)
     return pages
 
 
@@ -113,18 +107,9 @@ def unlink_hidden(html, out_rel):
     return html
 
 
-def map_path(path):
-    """リポジトリ内のパス → 公開時のパス（'' はサイトのルート＝TOP）"""
-    if path in ('', 'index-b.html', 'index.html', 'b', 'b/index.html'):
-        return ''
-    if path.startswith('b/'):
-        return path[2:]
-    return path
-
-
-def make_rewriter(src_rel, out_rel):
-    src_dir = posixpath.dirname(src_rel)
-    out_dir = posixpath.dirname(out_rel)
+def make_rewriter(page_rel):
+    """ページ内のパスを、そのページから見た一番短い書き方にそろえる（TOPは index.html を付けない）"""
+    page_dir = posixpath.dirname(page_rel)
 
     def rewrite(value):
         if not value or SKIP_SCHEMES.match(value):
@@ -134,13 +119,13 @@ def make_rewriter(src_rel, out_rel):
         if path == '':
             return value
         trailing = path.endswith('/') or path in ('.', '..') or path.endswith('/.') or path.endswith('/..')
-        resolved = posixpath.normpath(posixpath.join(src_dir, path))
+        resolved = posixpath.normpath(posixpath.join(page_dir, path))
         if resolved == '.':
             resolved = ''
         if resolved.startswith('..'):
             return value   # サイトの外。触らない
-        target = map_path(resolved)
-        out = posixpath.relpath(target or '.', out_dir or '.')
+        target = '' if resolved == 'index.html' else resolved
+        out = posixpath.relpath(target or '.', page_dir or '.')
         if not out.startswith('.'):
             out = './' + out
         if (trailing or target == '') and not out.endswith('/'):
@@ -178,20 +163,14 @@ def esc(s):
     return s.replace('&', '&amp;').replace('"', '&quot;').replace('<', '&lt;').replace('>', '&gt;')
 
 
-def build_page(src_rel, out_rel, base, noindex):
-    html = (ROOT / src_rel).read_text(encoding='utf-8')
-    html = rewrite_urls(html, make_rewriter(src_rel, out_rel))
+def build_page(out_rel, base, noindex):
+    html = (ROOT / out_rel).read_text(encoding='utf-8')
+    html = rewrite_urls(html, make_rewriter(out_rel))
     html = unlink_hidden(html, out_rel)
-    html = re.sub(r'<!-- ▼ デザイン案B: scripts/build_proposal_b\.py が[^\n]*-->\n', '', html, count=1)
-    html = html.replace('（デザイン案B）</title>', '</title>')
-    # 案BのTOPの冒頭にある、案A／案Bの関係を説明する開発用コメント
-    html = re.sub(r'[ \t]*<!-- ▼ デザイン案B（モーション強化版）.*?-->\n', '', html, count=1, flags=re.S)
-    html = html.replace(OLD_BASE, base)
-    if not noindex:
-        html = NOINDEX_RE.sub('', html)
-    if out_rel == 'work.html':
-        # 旧URL（work.html?id=…）を事例ページへ送るインラインスクリプトのデータの場所
-        html = replace_exact(html, "fetch('../data/works-fallback.json')", "fetch('./data/works-fallback.json')", out_rel)
+    if base != SOURCE_BASE:
+        html = html.replace(SOURCE_BASE, base)
+    if noindex:
+        html = replace_exact(html, VIEWPORT, VIEWPORT + '  <meta name="robots" content="noindex" />\n', out_rel)
 
     url = page_url(base, out_rel)
     root = posixpath.relpath('.', posixpath.dirname(out_rel) or '.')
@@ -201,7 +180,7 @@ def build_page(src_rel, out_rel, base, noindex):
         title = esc(TOP_TITLE)
         html, n = re.subn(r'<title>.*?</title>', lambda m: f'<title>{title}</title>', html, count=1, flags=re.S)
         if n != 1:
-            raise SystemExit(f'{src_rel}: <title> が見つかりません')
+            raise SystemExit(f'{out_rel}: <title> が見つかりません')
         extra += [f'  <meta name="description" content="{esc(TOP_DESCRIPTION)}" />',
                   f'  <meta property="og:title" content="{title}" />',
                   '  <meta property="og:type" content="website" />',
@@ -216,7 +195,7 @@ def build_page(src_rel, out_rel, base, noindex):
         extra.append('  <meta name="twitter:card" content="summary_large_image" />')
     html, n = re.subn(r'(</title>\n)', lambda m: m.group(1) + '\n'.join(extra) + '\n', html, count=1)
     if n != 1:
-        raise SystemExit(f'{src_rel}: <title> が見つかりません')
+        raise SystemExit(f'{out_rel}: <title> が見つかりません')
 
     out = OUT / out_rel
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -231,17 +210,6 @@ def copy_assets():
         shutil.copytree(ROOT / d, OUT / d, ignore=shutil.ignore_patterns('.DS_Store'))
 
 
-def patch_scripts():
-    """公開時は b/ が無いので、JSがリンクを組み立てる時の行き先も合わせる"""
-    p = OUT / 'proposal-b' / 'pb-links.js'
-    p.write_text(replace_exact(p.read_text(encoding='utf-8'),
-                               "new URL('index-b.html', SITE_ROOT)", "new URL('./', SITE_ROOT)",
-                               'proposal-b/pb-links.js'), encoding='utf-8')
-    p = OUT / 'site.js'
-    p.write_text(replace_exact(p.read_text(encoding='utf-8'),
-                               'href="${root}b/members/', 'href="${root}members/', 'site.js'), encoding='utf-8')
-
-
 def write_extras(pages, base, noindex):
     today = datetime.date.today().isoformat()
     if noindex:
@@ -250,7 +218,7 @@ def write_extras(pages, base, noindex):
         robots = f'User-agent: *\nAllow: /\n\nSitemap: {base}/sitemap.xml\n'
     (OUT / 'robots.txt').write_text(robots, encoding='utf-8')
 
-    urls = [page_url(base, out) for _src, out in pages if out != 'work.html']
+    urls = [page_url(base, out) for out in pages if out != 'work.html']
     body = '\n'.join(f'  <url><loc>{u}</loc><lastmod>{today}</lastmod></url>' for u in urls)
     (OUT / 'sitemap.xml').write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -314,9 +282,9 @@ RewriteRule ^ {base}%{{REQUEST_URI}} [R=301,L]
 
 
 def check_links(pages):
-    """_site/ 内のリンク切れと、案B用の名前の残りを調べる"""
+    """_site/ 内のリンク切れを調べる"""
     problems = []
-    for _src, out_rel in pages:
+    for out_rel in pages:
         html = (OUT / out_rel).read_text(encoding='utf-8')
         for m in re.finditer(r'\b(?:href|src|poster)="([^"#?]+)[^"]*"', html):
             u = m.group(1)
@@ -326,8 +294,6 @@ def check_links(pages):
             tp = OUT / t
             if not (tp.is_file() or (tp / 'index.html').is_file()):
                 problems.append(f'{out_rel}: リンク切れ {u}')
-        if re.search(r'index-b\.html|["\'/]b/(?:works|members)|デザイン案B', html):
-            problems.append(f'{out_rel}: 案B用の名前が残っています')
     return problems
 
 
@@ -335,7 +301,7 @@ def main():
     ap = argparse.ArgumentParser(description='本番公開用のファイル一式を _site/ に作る')
     ap.add_argument('--base-url', default=DEFAULT_BASE, help=f'公開先のURL（既定: {DEFAULT_BASE}）')
     ap.add_argument('--apache', action='store_true', help='Apache（エックスサーバー）用の .htaccess も書き出す')
-    ap.add_argument('--noindex', action='store_true', help='検索除けを付けたままにする（切り替え前のリハーサル用）')
+    ap.add_argument('--noindex', action='store_true', help='検索除けを付ける（GitHub Pages などの確認用）')
     args = ap.parse_args()
     base = args.base_url.rstrip('/')
 
@@ -343,10 +309,9 @@ def main():
         shutil.rmtree(OUT)
     OUT.mkdir()
     copy_assets()
-    patch_scripts()
     pages = source_pages()
-    for src_rel, out_rel in pages:
-        build_page(src_rel, out_rel, base, args.noindex)
+    for out_rel in pages:
+        build_page(out_rel, base, args.noindex)
     write_extras(pages, base, args.noindex)
     if args.apache:
         write_htaccess(base)
@@ -354,7 +319,7 @@ def main():
     problems = check_links(pages)
     if problems:
         raise SystemExit('\n'.join(problems[:30]) + f'\n問題が {len(problems)} 件あります')
-    mode = '検索除けあり（リハーサル用）' if args.noindex else '検索除けなし（本番用）'
+    mode = '検索除けあり（確認用）' if args.noindex else '検索除けなし（本番用）'
     print(f'_site/ に {len(pages)} ページを書き出しました: {base} / {mode}')
 
 

@@ -1,13 +1,11 @@
-# 本番公開用のファイル一式（_site/）を作って GitHub Pages に公開するワークフロー。
+# 本番と同じ一式（_site/）を作って GitHub Pages に公開するワークフロー（確認用。検索除け付き）。
+#   https://studio-holiday.github.io/studio-holiday-website/
+# 本番（https://studioholiday.jp/）はエックスサーバーにあり、ここからは更新されない（README「本番を更新する」）。
 #
-# 使い始める時に、リポジトリの Settings → Pages → Source を「GitHub Actions」に切り替える。
-# （「Deploy from a branch」のままだと、このワークフローの deploy が失敗する）
-#
-# 公開先のURLと検索除けは、Settings → Secrets and variables → Actions → Variables で切り替える。
-#   SITE_BASE_URL … 公開先のURL。未設定なら https://iwai-ddndn.github.io/studio-holiday-web-prototype
-#   SITE_NOINDEX  … off にすると検索除けを外す。未設定なら検索除けを付けたまま（切り替え前のリハーサル用）
-# 本番（studioholiday.jp）に切り替える日に、SITE_BASE_URL=https://studioholiday.jp と SITE_NOINDEX=off を
-# 設定して、このワークフローを手動実行する。
+# Settings → Pages → Source は「GitHub Actions」にしておく（「Deploy from a branch」だと deploy が失敗する）。
+# 公開先のURLと検索除けは、Settings → Secrets and variables → Actions → Variables で変えられる。
+#   SITE_BASE_URL … 公開先のURL。未設定なら https://studio-holiday.github.io/studio-holiday-website
+#   SITE_NOINDEX  … off にすると検索除けを外す。未設定なら検索除けを付ける
 #
 # 毎回 microCMS と Substack の最新でページを作り直してから公開するので、
 # works-sync / newsletter-sync のコミットを待たずに最新の内容が出る。
@@ -43,11 +41,10 @@ jobs:
         run: |
           python3 scripts/build_works.py
           python3 scripts/build_pages.py
-          python3 scripts/build_proposal_b.py
 
       - name: Build _site
         env:
-          SITE_BASE_URL: ${{ vars.SITE_BASE_URL || 'https://iwai-ddndn.github.io/studio-holiday-web-prototype' }}
+          SITE_BASE_URL: ${{ vars.SITE_BASE_URL || 'https://studio-holiday.github.io/studio-holiday-website' }}
           SITE_NOINDEX: ${{ vars.SITE_NOINDEX || 'on' }}
         run: |
           if [ "$SITE_NOINDEX" = "off" ]; then

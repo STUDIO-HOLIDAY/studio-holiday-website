@@ -1,7 +1,7 @@
-/* ===== STUDIO HOLIDAY — デザイン案B 下層ページ =====
- * b/ 配下（scripts/build_proposal_b.py が本番ページから生成）で、styles.css → pb.css の後に読む。
- * 本番ページのDOM（.page-hero / .page-intro / .dp-block / .wd / .works-board / .members-board …）を
- * そのまま使い、見た目だけを .pb-sub の中で上書きする。カラー・画像は本番と同じ。
+/* ===== STUDIO HOLIDAY — 下層ページ =====
+ * 事例・メンバー・事業ページ（<body class="… pb-sub">）で、styles.css → pb.css の後に読む。
+ * styles.css の部品（.page-hero / .page-intro / .dp-block / .wd / .works-board / .members-board …）を
+ * そのまま使い、見た目だけを .pb-sub の中で上書きする。
  */
 
 @media (prefers-reduced-motion: reduce) {
@@ -32,9 +32,11 @@
   rotate: var(--tilt, 0deg);
 }
 .pb-sub .page-hero .sticker-head img { filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.16)); }
-/* 事業ページ: ヒーローに写真（3事業サムネイル）を敷く。見出しステッカーは写真の上に */
+/* 事業ページ: ヒーローに写真（3事業サムネイル）を敷く。見出しステッカーは写真の上に。
+ * 写真はページ側の style="background-image:url(./assets/…)" で指定する
+ * （CSS変数で渡すと、URLがページではなくこのCSSの場所から解決されて読めなくなるため） */
 .pb-sub .page-hero--photo {
-  background: #1a1a1a var(--hero-img) center / cover no-repeat;
+  background: #1a1a1a center / cover no-repeat;
 }
 .pb-sub .page-hero--photo .sticker-head img { filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.35)); }
 /* 写真の上でも読めるよう、左下ラベルと右下SCROLLを白い札に */

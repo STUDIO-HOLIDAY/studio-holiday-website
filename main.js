@@ -1530,7 +1530,7 @@ initTunePanel();
    ▼ microCMS連携: 事例（works）をFVステッカーに反映。
    取得は site.js の window.getWorks()（カード一覧・フッターと共用・1回だけ）。
    未設定・取得失敗時はフォールバックデータのまま動く。
-   APIスキーマと設定手順は CMS-SETUP.md を参照。
+   APIスキーマと設定手順は docs/cms-setup.md を参照。
    ========================================================== */
 
 async function loadCMSContent() {

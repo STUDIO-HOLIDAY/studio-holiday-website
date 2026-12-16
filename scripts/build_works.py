@@ -23,8 +23,8 @@ from html.parser import HTMLParser
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from site_chrome import header_html, footer_html  # noqa: E402  ヘッダー・フッターの唯一の定義
 
-# 生成ページのOGP用の絶対URLの基点。本番ドメイン確定時に変更すること。
-BASE_URL = 'https://iwai-ddndn.github.io/studio-holiday-web-prototype'
+# 生成ページのOGP用の絶対URLの基点（本番）。別のURLで公開する時は build_site.py --base-url が置き換える
+BASE_URL = 'https://studioholiday.jp'
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FALLBACK_JSON = ROOT / 'data' / 'works-fallback.json'   # site.js の WORKS_FALLBACK と同一内容
@@ -234,6 +234,17 @@ FONTS_URL = ('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;9
              '&amp;family=Roboto+Condensed:wght@300;600'
              '&amp;family=Noto+Sans+JP:wght@100;400;600;700;800;900&amp;display=swap')
 ASSET_VER = '20261126-3'
+# スクロールとページ遷移の動き（design/pb-core.js・pb-sub.js が使う）
+CDN_SCRIPTS = [
+    'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js',
+    'https://unpkg.com/lenis@1.1.13/dist/lenis.min.js',
+]
+# ページ遷移の幕・カーソル・読み進み具合のバー（design/pb-core.js が動かす）。<body> の直後に置く
+BODY_EFFECTS = ('  <!-- ページ遷移の幕（入ってきた時は上に抜け、リンクを押すと下からかぶさる） -->\n'
+                '  <div class="pb-curtain is-cover" aria-hidden="true"><span class="pb-curtain-mark"></span></div>\n'
+                '  <div class="pb-cursor" aria-hidden="true"><span class="pb-cursor-label"></span></div>\n'
+                '  <div class="pb-progress" aria-hidden="true"><i></i></div>\n')
 
 
 def head_html(title, description, og_url, og_image, og_type, root):
@@ -242,7 +253,6 @@ def head_html(title, description, og_url, og_image, og_type, root):
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="robots" content="noindex" /><!-- 確認用サイトのため検索除け（本番公開時に外す） -->
   <title>{esc(title)}</title>
   <meta name="description" content="{esc(description)}" />
   <meta property="og:title" content="{esc(title)}" />
@@ -254,14 +264,20 @@ def head_html(title, description, og_url, og_image, og_type, root):
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="{FONTS_URL}" rel="stylesheet" />
   <link rel="stylesheet" href="{root}styles.css?v={ASSET_VER}" />
+  <link rel="stylesheet" href="{root}design/pb.css?v={ASSET_VER}" />
+  <link rel="stylesheet" href="{root}design/pb-sub.css?v={ASSET_VER}" />
+  <script>document.documentElement.classList.add("pb-js");</script>
 </head>'''
 
 
 def scripts_html(root):
     # 本文・カードは静的に埋め込み済み（data-work-detail / data-works-grid は付けない）。
-    # site.js はハンバーガーメニューのためだけに読む。
+    # site.js はハンバーガーメニューとフッターの事例欄のために読む。そのあとに動き（GSAP・Lenis・design/）
     return (f'  <script src="{root}cms-config.js?v={ASSET_VER}"></script>\n'
-            f'  <script src="{root}site.js?v={ASSET_VER}"></script>')
+            f'  <script src="{root}site.js?v={ASSET_VER}"></script>\n'
+            + ''.join(f'  <script src="{u}"></script>\n' for u in CDN_SCRIPTS)
+            + f'  <script src="{root}design/pb-core.js?v={ASSET_VER}"></script>\n'
+            f'  <script src="{root}design/pb-sub.js?v={ASSET_VER}"></script>')
 
 
 def render_page(work, all_works):
@@ -278,12 +294,13 @@ def render_page(work, all_works):
     cards = '\n          '.join(work_card_html(w) for w in related_works(work, all_works))
 
     return f'''{head_html(title, work["description"], f"{BASE_URL}/works/{work['slug']}/", abs_url(work["image"]), "article", root)}
-<body class="work-page">
+<body class="work-page pb pb-sub">
+{BODY_EFFECTS}
   <!-- scripts/build_works.py が生成した事例の恒久ページ。手で編集しないこと。
        microCMSを更新すると works-sync.yml が再生成する。 -->
 {header_html(root)}
 
-  <main>
+  <main><div class="pb-sheet pb-sheet--flat">
     <article class="wd">
       <div class="wd-hero">
         <div class="wd-visual">{hero_img}</div>
@@ -307,7 +324,7 @@ def render_page(work, all_works):
       </div>
       <a class="btn-lime works-all" href="../"><span>全ての事例を見る</span>{ARROW_SVG}</a>
     </section>
-  </main>
+  </div></main>
 
 {footer_html(root, all_works)}
 
@@ -324,14 +341,18 @@ def render_list_page(all_works):
     desc = 'キャラクター開発からブランディング、フード、場づくりまで。STUDIO HOLIDAYが手がけた事例の一覧です。'
     cards = '\n          '.join(work_card_html(w, root, f'./{esc(w["slug"])}/') for w in all_works)
     return f'''{head_html(title, desc, f"{BASE_URL}/works/", "", "website", root)}
-<body class="sub-page works-page">
+<body class="sub-page works-page pb pb-sub">
+{BODY_EFFECTS}
   <!-- scripts/build_works.py が生成した事例一覧。手で編集しないこと。 -->
 {header_html(root)}
 
   <main>
+    <div class="pb-hero-stage pb-hero-stage--sub">
     <section class="page-hero">
       <h1 class="sticker-head" style="--w:380px"><img src="{root}assets/headings/works.png" alt="WORKS" width="380" height="248" /></h1>
     </section>
+    </div>
+    <div class="pb-sheet">
 
     <section class="works-board">
       <p class="works-count">{len(all_works)} WORKS</p>
@@ -339,6 +360,7 @@ def render_list_page(all_works):
           {cards}
       </div>
     </section>
+    </div>
   </main>
 
 {footer_html(root, all_works)}

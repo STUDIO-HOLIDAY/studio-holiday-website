@@ -1,5 +1,5 @@
-/* ===== STUDIO HOLIDAY — デザイン案B 下層ページのモーション =====
- * 共通の基盤は pb-core.js（window.PB）。ページのDOMは本番と同じなので、
+/* ===== STUDIO HOLIDAY — 下層ページのモーション =====
+ * 共通の基盤は pb-core.js（window.PB）。ページのDOMは styles.css の部品のままなので、
  * 存在する部品を見つけて演出を付ける（無い部品は何もしない）。
  * ここで差し込む要素（散らしたステッカー・マーキー等）はすべて飾り（aria-hidden）。
  */
@@ -13,7 +13,7 @@
   const AFTER_CURTAIN = 0.55; // 入場の幕が抜けるのを待つ秒数
 
   /* site.js のタイプライター（1文字ずつの span 分割）を元の文に戻す。
-   * 案Bでは同じ要素を別の演出で動かすため */
+   * ここでは同じ要素を別の演出で動かすため */
   const untype = (el) => {
     if (!el || !el.dataset.tw) return el;
     const visual = el.querySelector(':scope > [aria-hidden="true"]');

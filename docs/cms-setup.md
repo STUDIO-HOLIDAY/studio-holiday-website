@@ -109,7 +109,7 @@ TOPの壁に貼られるステッカーの見た目を、事例ごとに指定�
 
 - API名: `メンバー` / エンドポイント: **members** / 型: **リスト形式**
 - メンバーページはHTMLを事前に生成する方式です。CMSを更新したら `scripts/build_pages.py` を実行すると反映されます
-  （デザイン案Bは `sh scripts/deploy_proposal_b.sh` で、取得 → 生成 → 公開までまとめて行います）
+  （GitHub Actions の `works-sync.yml` でも毎朝作り直します。本番への反映は README の「本番を更新する」を参照）
 - CMSに1件も無い・取得に失敗した場合は、今までどおり `data/members.json`（サンプル入り）で生成します
   - **CMSに1件でも入れると `data/members.json` は使われなくなります。** 堀内・江幡・安武を含め、載せたい全員をCMSに入れてから生成してください（サンプルメンバーはその時点で消えます）
 
@@ -153,14 +153,14 @@ microCMSに `newsletter` API を作っていた場合は削除して構いませ
    （Actionsタブから手動実行も可能）
 2. サイトは `data/newsletter.json` を読み込み、タイトルを電光掲示板に表示。
    **タイトルクリックで該当記事に遷移** します
-3. デザイン案Bは、公開時（`deploy_proposal_b.sh`）に最新を取得し、公開用リポジトリにも同じワークフローを置いて毎日更新する。電光掲示板には最新5件を流す
+3. 電光掲示板には最新5件を流す。本番（studioholiday.jp）は、zip を上げ直すまで前回の一覧のまま
 4. JSONが読めない場合はフィード直接取得を試し、それも失敗したらHTML内の仮タイトルを表示
 
 ## 3. APIキーを作って設定する
 
 1. microCMS管理画面 → 「APIキー」→ **GET のみ許可**のキーを作成
    （デフォルトキーをそのまま使う場合も、権限がGETだけになっているか確認）
-2. リポジトリ直下の [cms-config.js](./cms-config.js) に記入:
+2. リポジトリ直下の [cms-config.js](../cms-config.js) に記入:
 
 ```js
 window.MICROCMS_CONFIG = {

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """生成済みの全ページを microCMS の内容と突き合わせて検査する。
 
-    python3 scripts/check_site.py            # 確認用の構成（index-b.html と b/）を検査
+    python3 scripts/check_site.py            # リポジトリのページ（公開前の事業ページも含む）を検査
     python3 scripts/check_site.py _site      # 本番公開用の出力（_site/）を検査
 
 検査すること
@@ -61,20 +61,18 @@ def visible(page):
 
 
 def main():
-    flat = len(sys.argv) > 1
-    site = ROOT / (sys.argv[1] if flat else '.')
-    if flat:
-        pages_root, top = site, site / 'index.html'
-    else:
-        pages_root, top = site / 'b', site / 'index-b.html'
+    site = ROOT / (sys.argv[1] if len(sys.argv) > 1 else '.')
+    pages_root, top = site, site / 'index.html'
     problems = []
 
     def bad(page, msg):
         problems.append(f'{page.relative_to(site).as_posix()}: {msg}')
 
+    # 素材・データ・公開用の出力（_site/）の中の HTML はページではないので除く
+    skip = {'assets', 'data', '_site'}
     pages = [top] + sorted(p for p in pages_root.rglob('*.html')
-                           if p.name != '404.html' and (flat or p != pages_root / 'index.html')
-                           and p != top and 'assets' not in p.parts and 'data' not in p.parts)
+                           if p.name != '404.html' and p != top
+                           and not skip & set(p.relative_to(site).parts))
 
     # ---- 1. microCMS との過不足・内容の一致
     works, members = fetch('works'), fetch('members')

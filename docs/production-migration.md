@@ -1,8 +1,10 @@
 # 本番公開 手順書（studioholiday.jp を新サイトに切り替える）
 
-更新日: 2026-11-26（本番公開が完了）
+更新日: 2026-12-16（リポジトリの移管と整理を反映）
 
-**2026-11-26 に切り替えが完了した。** `https://studioholiday.jp/` は新サイトを配信している。公開後の照合（配信中の全150ファイルが手元の一式と一致、`http` と `www` の転送、404ページ、検索除けなし、サブドメイン3つの表示）も済み。今後の更新は5章、旧サイトへ戻す場合は4章を見る。
+**2026-11-26 に切り替えが完了した。** `https://studioholiday.jp/` は新サイトを配信している。公開後の照合（配信中の全150ファイルが手元の一式と一致、`http` と `www` の転送、404ページ、検索除けなし、サブドメイン3つの表示）も済み。
+
+この文書は切り替えの記録として残している。日々の更新と本番の上げ直しは [README](../README.md) を見る。旧サイトへ戻す場合は4章を見る。
 
 ## 方針
 
@@ -20,13 +22,15 @@ DNS を GitHub に向ける案は、メールの設定変更と39人ぶんの確
 
 | 項目 | 状態 |
 | --- | --- |
-| アップロードするファイル | `xserver-upload/studioholiday-site.zip`（2026-11-26 作成。全ページ検査済み）。microCMS の内容やデザインを変えたら、Claude に作り直しを頼む |
-| リハーサル | https://iwai-ddndn.github.io/studio-holiday-web-prototype/ （本番と同じURL構成。最新の修正を反映済み） |
-| 確認用サイト | https://iwai-ddndn.github.io/studio-holiday-web-proposal-b/index-b.html （最新の修正を反映済み。事業ページも見られる） |
+| アップロードするファイル | README の「本番を更新する」の手順で作る `studioholiday-site.zip` |
+| リポジトリ | https://github.com/STUDIO-HOLIDAY/studio-holiday-website （2026-12 に個人アカウントから移管） |
+| 確認用サイト | https://studio-holiday.github.io/studio-holiday-website/ （本番と同じ中身。検索除け付き） |
 | 本番 | https://studioholiday.jp/ （2026-11-26 から新サイト。エックスサーバー sv72） |
 | 旧サイト（WordPress） | ファイルは `studioholiday.jp` → `wp_backup_20261125` に退避してある。データベースはそのまま残っている |
 | バックアップ | データベース5つを手元へダウンロード済み（2026-11-26）。サーバーの自動バックアップもある |
 | サブドメイン | `lab`（ホリデイラボ）、`minnadegohan`、`substack` の3つ。今回は触らない |
+
+2026-12-16 に、CSS・JS の置き場所の名前を `proposal-b/` から `design/` に変えた。次に zip を上げ直したあとは、サーバーの `public_html/proposal-b/` はどのページからも使われなくなるので、消してよい。
 
 
 ---
@@ -43,7 +47,7 @@ DNS を GitHub に向ける案は、メールの設定変更と39人ぶんの確
 | **退避する**（WordPress） | フォルダ: `wp-admin`、`wp-content`、`wp-includes`。ファイル: `.htaccess`、`index.php`、`license.txt`、`readme.html`、`xmlrpc.php`、`wp-` で始まる `.php` 13個（`wp-config.php` を含む）。1つずつの名前は3章の手順2の表にある、`campdaisuki.php`（WordPress のログイン画面。2026-11-26 にURLを開いて確認） |
 | そのままでよい | `default_page.png`（エックスサーバーの初期ファイル。害は無い） |
 
-新サイトのファイル名（`index.html`、`404.html`、`work.html`、`robots.txt`、`sitemap.xml`、`.htaccess`、`styles.css`、`site.js`、`main.js`、`cms-config.js`、`assets/`、`data/`、`members/`、`works/`、`proposal-b/`）と重なるのは `.htaccess` だけ。これは退避する。
+新サイトのファイル名（`index.html`、`404.html`、`work.html`、`robots.txt`、`sitemap.xml`、`.htaccess`、`styles.css`、`site.js`、`main.js`、`cms-config.js`、`assets/`、`data/`、`members/`、`works/`、`design/`（2026-12-16 までは `proposal-b/`））と重なるのは `.htaccess` だけ。これは退避する。
 
 今の `.htaccess` の中身は確認済み（2026-11-25）。書かれているのは、エックスサーバーのサーバーキャッシュ用の2行と、中身が空の WordPress 用の枠だけ。特定のURLの転送やアクセス制限は無いので、新しい `.htaccess` に引き継ぐものは無い。
 
@@ -201,21 +205,7 @@ DNS を変えていないので、戻した瞬間に旧サイトへ戻る。
 
 ## 5. 公開後の運用
 
-自動更新が無い間は、次のときにファイルを上げ直す。
-
-| こういうとき | 上げ直しが要るか |
-| --- | --- |
-| microCMS で、既存の事例・メンバーの文章や画像を直した | TOPと一覧は自動で変わる。詳細ページは上げ直すまで古いまま |
-| microCMS で、事例・メンバーを追加した | 要る。上げ直すまで、TOPや一覧のカードを押しても詳細ページが無い（404になる） |
-| microCMS で、事例・メンバーを削除・非公開にした | 要る。上げ直すまで、詳細ページがURL直打ちで見える |
-| Substack に記事を出した | 不要（電光掲示板は上げ直すまで前回の一覧のまま。気になれば上げ直す） |
-| デザインや文言を直した | 要る |
-
-上げ直しの手順:
-
-1. Claude に「zip を作り直して」と頼む。microCMS の最新で作り直し、全ページを検査した zip が `xserver-upload/` にできる。
-2. ファイルマネージャで `public_html` に zip を上げて展開する（上書き）。
-3. 削除した事例・メンバーがある場合は、`works/` と `members/` の中の、そのIDのフォルダを消す。どれを消すかは Claude が伝える。
+[README](../README.md) の「本番を更新する」に移した（上げ直しの手順と、上げ直しが要るかどうかの表）。
 
 ---
 
@@ -231,13 +221,15 @@ GitHub Actions が毎朝、作ったファイルをエックスサーバーへ S
 
 ### 会社の GitHub への移管
 
-会社の Organization ができたら、リポジトリを Transfer する（`studio-holiday-web-prototype`、`studio-holiday-web-feedback`、`studio-holiday-web-proposal-b`）。履歴と Issue は残る。公開先がエックスサーバーなので、DNS の変更は要らない。自動転送を入れている場合は、Secrets を移管先で登録し直す。
+2026-12 に、サイトのリポジトリ（旧 `iwai-ddndn/studio-holiday-web-prototype`）を `STUDIO-HOLIDAY/studio-holiday-website` に移した。確認用サイトも、このリポジトリの GitHub Pages（https://studio-holiday.github.io/studio-holiday-website/ ）になった。公開先がエックスサーバーなので、DNS の変更は要らなかった。自動転送を入れる時は、Secrets を移管先で登録する。
+
+デザイン案の確認用に使っていた `studio-holiday-web-proposal-b` は、更新するスクリプト（`deploy_proposal_b.sh`）を 2026-12-16 に外した。今のデザインはこのリポジトリそのものになっている。
 
 ---
 
 ## 付録A: 済んでいる準備（2026-11-26 時点）
 
-- 案Bのソースを `studio-holiday-web-prototype` の `main` に統合した。
+- 新しいデザインのソースを `studio-holiday-web-prototype`（今の `studio-holiday-website`）の `main` に統合した。
 - 公開時のURLを整理した（`index.html`、`works/`、`members/`）。
 - 表示と生成を microCMS の内容だけにした。ハッシュタグの「#」の重複を解消した。
 - お問い合わせボタンを Google フォームへ向けた。
@@ -252,10 +244,10 @@ GitHub Actions が毎朝、作ったファイルをエックスサーバーへ S
 
 ## 付録B: 事業ページを公開するとき
 
-事業ページ3つ（DESIGN CONSULTING / FOOD DESIGN / COMMUNITY & SPACE）は、本番には出していない。ファイルはリポジトリに残っていて、確認用サイトでは見られる。
+事業ページ3つ（DESIGN CONSULTING / FOOD DESIGN / COMMUNITY & SPACE）は、本番と確認用サイトには出していない。ファイルはリポジトリに残っていて、手元のプレビュー（README の「手元で見る」）では見られる。
 
 1. `design-process.html`、`food-design.html`、`community-space.html` を直す（FOOD DESIGN と COMMUNITY & SPACE の見出しには「（仮）」が残っている）。
-2. 確認用サイトに出して確認する。
+2. 手元のプレビューで確認する。
 3. `scripts/build_site.py` の `HIDDEN_PAGES` から、公開するページの行を消す。
 4. zip を作り直して上げる。ページが公開され、フッターのリンクも自動で戻る。
 
@@ -263,6 +255,6 @@ GitHub Actions が毎朝、作ったファイルをエックスサーバーへ S
 
 | やること | コマンド |
 | --- | --- |
-| 本番用の一式を作る | `python3 scripts/build_works.py && python3 scripts/build_pages.py && python3 scripts/build_proposal_b.py && python3 scripts/build_site.py --apache` |
+| 本番用の一式を作る | `python3 scripts/build_works.py && python3 scripts/build_pages.py && python3 scripts/build_site.py --apache` |
 | 全ページを検査する | `python3 scripts/check_site.py _site` |
-| 確認用サイトを更新する | `sh scripts/deploy_proposal_b.sh` |
+| zip にする | `(cd _site && zip -qr ../studioholiday-site.zip .)` |
